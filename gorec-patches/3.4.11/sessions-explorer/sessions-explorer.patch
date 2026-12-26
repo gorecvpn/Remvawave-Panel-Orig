@@ -1,0 +1,583 @@
+diff --git a/public/locales/en/remnawave.json b/public/locales/en/remnawave.json
+index 57d6bfe4..f8e45e07 100644
+--- a/public/locales/en/remnawave.json
++++ b/public/locales/en/remnawave.json
+@@ -1653,7 +1653,13 @@
+       "restart-scan": "Restart scan",
+       "clear-results": "Clear results",
+       "search-by-ip": "Search by IP address...",
+-      "no-results-for-ip": "No users found with IP matching \"{{ip}}\""
++      "no-results-for-ip": "No users found with IP matching \"{{ip}}\"",
++      "only-over-device-limit": "Over device limit only",
++      "over-device-limit": "Over device limit",
++      "over-limit-badge": "Online subnets (≤90s) {{active}} > limit {{limit}} · IPs: {{ips}}",
++      "no-over-limit-users": "No users over device limit (connections in last 90s)",
++      "online-now-ips": "Connected right now: {{active}} IPs ({{subnets}} subnets), limit {{limit}}",
++      "seen-ago": "{{sec}}s ago"
+     }
+   },
+   "mobile-stats": {
+diff --git a/public/locales/fa/remnawave.json b/public/locales/fa/remnawave.json
+index 3d4bca0e..c07df2fa 100644
+--- a/public/locales/fa/remnawave.json
++++ b/public/locales/fa/remnawave.json
+@@ -1653,7 +1653,13 @@
+       "restart-scan": "Restart scan",
+       "clear-results": "Clear results",
+       "search-by-ip": "Search by IP address...",
+-      "no-results-for-ip": "No users found with IP matching \"{{ip}}\""
++      "no-results-for-ip": "No users found with IP matching \"{{ip}}\"",
++      "only-over-device-limit": "Over device limit only",
++      "over-device-limit": "Over device limit",
++      "over-limit-badge": "Online subnets (≤90s) {{active}} > limit {{limit}} · IPs: {{ips}}",
++      "no-over-limit-users": "No users over device limit (connections in last 90s)",
++      "online-now-ips": "Connected right now: {{active}} IPs ({{subnets}} subnets), limit {{limit}}",
++      "seen-ago": "{{sec}}s ago"
+     }
+   },
+   "mobile-stats": {
+diff --git a/public/locales/ru/remnawave.json b/public/locales/ru/remnawave.json
+index 1e744b30..780c98e0 100644
+--- a/public/locales/ru/remnawave.json
++++ b/public/locales/ru/remnawave.json
+@@ -1653,7 +1653,13 @@
+       "restart-scan": "Запустить заново",
+       "clear-results": "Очистить результаты",
+       "search-by-ip": "Поиск по IP-адресу...",
+-      "no-results-for-ip": "Пользователей с IP «{{ip}}» не найдено"
++      "no-results-for-ip": "Пользователей с IP «{{ip}}» не найдено",
++      "only-over-device-limit": "Только выше лимита устройств",
++      "over-device-limit": "Выше лимита устройств",
++      "over-limit-badge": "Подсетей онлайн (≤90 с) {{active}} > лимит {{limit}} · IP: {{ips}}",
++      "no-over-limit-users": "Нет пользователей выше лимита (подключения за последние 90 с)",
++      "online-now-ips": "Подключены прямо сейчас: {{active}} IP ({{subnets}} подсеть/и) при лимите {{limit}}",
++      "seen-ago": "{{sec}} с назад"
+     }
+   },
+   "mobile-stats": {
+diff --git a/public/locales/zh/remnawave.json b/public/locales/zh/remnawave.json
+index cc4d09b2..40bbaf32 100644
+--- a/public/locales/zh/remnawave.json
++++ b/public/locales/zh/remnawave.json
+@@ -1653,7 +1653,13 @@
+       "restart-scan": "重新开始扫描",
+       "clear-results": "清除结果",
+       "search-by-ip": "按IP地址搜索……",
+-      "no-results-for-ip": "未找到与 IP “{{ip}}” 匹配的用户"
++      "no-results-for-ip": "未找到与 IP “{{ip}}” 匹配的用户",
++      "only-over-device-limit": "Over device limit only",
++      "over-device-limit": "Over device limit",
++      "over-limit-badge": "Online subnets (≤90s) {{active}} > limit {{limit}} · IPs: {{ips}}",
++      "no-over-limit-users": "No users over device limit (connections in last 90s)",
++      "online-now-ips": "Connected right now: {{active}} IPs ({{subnets}} subnets), limit {{limit}}",
++      "seen-ago": "{{sec}}s ago"
+     }
+   },
+   "mobile-stats": {
+diff --git a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer-card.tsx b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer-card.tsx
+index c2ad099b..58a57368 100644
+--- a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer-card.tsx
++++ b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer-card.tsx
+@@ -1,10 +1,10 @@
+ import type { AggregatedUser, AggregatedUserNode } from './use-sessions-explorer'
+ 
+-import { ActionIcon, Badge, Box, Group, Tooltip } from '@mantine/core'
++import { ActionIcon, Badge, Box, Group, Stack, Text, Tooltip } from '@mantine/core'
+ import { forwardRef, memo, useMemo } from 'react'
+ import { useTranslation } from 'react-i18next'
+ import { PiUserCircle } from 'react-icons/pi'
+-import { TbFingerprint, TbId, TbServer, TbSum } from 'react-icons/tb'
++import { TbAlertTriangle, TbFingerprint, TbId, TbServer, TbSum } from 'react-icons/tb'
+ import { GroupedVirtuoso } from 'react-virtuoso'
+ 
+ import { showModal } from '@shared/_modals/show-modal'
+@@ -77,7 +77,11 @@ export const SessionsExplorerCard = memo(
+         }
+ 
+         return (
+-            <SectionCard.Root dividerOpacity={0.2} gap={10}>
++            <SectionCard.Root
++                className={user.isOverDeviceLimit ? styles.overLimitCard : undefined}
++                dividerOpacity={0.2}
++                gap={10}
++            >
+                 <SectionCard.Section>
+                     <Group gap="xs" justify="space-between" wrap="nowrap">
+                         <BaseOverlayHeader
+@@ -102,13 +106,36 @@ export const SessionsExplorerCard = memo(
+                         />
+ 
+                         <Group gap="xs" style={{ flexShrink: 0 }} wrap="nowrap">
++                            {user.isOverDeviceLimit && (
++                                <Tooltip
++                                    label={t('sessions-explorer.widget.over-limit-badge', {
++                                        active: user.activeSubnets,
++                                        ips: user.activeUniqueIps,
++                                        limit: user.hwidDeviceLimit
++                                    })}
++                                >
++                                    <Badge
++                                        color="red"
++                                        leftSection={<TbAlertTriangle size={16} />}
++                                        size="lg"
++                                        variant="filled"
++                                    >
++                                        {user.activeSubnets}/{user.hwidDeviceLimit}
++                                    </Badge>
++                                </Tooltip>
++                            )}
++
+                             <Tooltip label={t('sessions-explorer.widget.unique-ips')}>
+                                 <Badge
+-                                    color={getIpCountColor(
+-                                        user.uniqueIps,
+-                                        midThreshold,
+-                                        highThreshold
+-                                    )}
++                                    color={
++                                        user.isOverDeviceLimit
++                                            ? 'red'
++                                            : getIpCountColor(
++                                                  user.uniqueIps,
++                                                  midThreshold,
++                                                  highThreshold
++                                              )
++                                    }
+                                     leftSection={<TbFingerprint size={16} />}
+                                     size="lg"
+                                     variant="soft"
+@@ -130,6 +157,45 @@ export const SessionsExplorerCard = memo(
+                     </Group>
+                 </SectionCard.Section>
+ 
++                {user.isOverDeviceLimit && (
++                    <SectionCard.Section className={styles.overLimitIps}>
++                        <Text c="red.4" fw={600} size="sm">
++                            {t('sessions-explorer.widget.online-now-ips', {
++                                active: user.activeUniqueIps,
++                                subnets: user.activeSubnets,
++                                limit: user.hwidDeviceLimit
++                            })}
++                        </Text>
++                        <Stack gap={2} mt={4}>
++                            {user.activeIps.map((a, i) => (
++                                <Box key={a.ip}>
++                                {(i === 0 || user.activeIps[i - 1].subnet !== a.subnet) && (
++                                    <Text c="red.3" fw={700} mt={i === 0 ? 0 : 6} size="xs">
++                                        {a.subnet}
++                                    </Text>
++                                )}
++                                <Group pl="sm" gap="xs" justify="space-between" wrap="nowrap">
++                                    <Text ff="monospace" fw={600} size="sm">
++                                        {a.ip}
++                                    </Text>
++                                    <Text c="dimmed" size="xs" truncate="end">
++                                        {a.nodeName} ·{' '}
++                                        {t('sessions-explorer.widget.seen-ago', {
++                                            sec: Math.max(
++                                                0,
++                                                Math.round(
++                                                    (Date.now() - new Date(a.lastSeen).getTime()) / 1000
++                                                )
++                                            )
++                                        })}
++                                    </Text>
++                                </Group>
++                                </Box>
++                            ))}
++                        </Stack>
++                    </SectionCard.Section>
++                )}
++
+                 <SectionCard.Section mt={-10} style={{ height: '400px' }}>
+                     <GroupedVirtuoso
+                         components={virtuosoComponents}
+diff --git a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.module.css b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.module.css
+index 5d509724..08f5d9d1 100644
+--- a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.module.css
++++ b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.module.css
+@@ -33,3 +33,15 @@
+     );
+     box-shadow: inset 2px 0 0 0 var(--mantine-color-teal-5);
+ }
++
++.overLimitCard {
++    outline: 2px solid var(--mantine-color-red-6);
++    outline-offset: -1px;
++    box-shadow: 0 0 0 1px rgba(250, 82, 82, 0.25);
++}
++
++.overLimitIps {
++    background: rgba(250, 82, 82, 0.08);
++    border-radius: var(--mantine-radius-md);
++    padding: 8px 10px;
++}
+diff --git a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.widget.tsx b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.widget.tsx
+index 62a570b4..619e7302 100644
+--- a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.widget.tsx
++++ b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/sessions-explorer.widget.tsx
+@@ -7,6 +7,7 @@ import {
+     Group,
+     SimpleGrid,
+     Stack,
++    Switch,
+     Text,
+     TextInput,
+     ThemeIcon,
+@@ -20,6 +21,7 @@ import { PiEmptyDuotone } from 'react-icons/pi'
+ import {
+     TbAlertTriangle,
+     TbArrowUp,
++    TbDevices,
+     TbFingerprint,
+     TbNetwork,
+     TbRadar,
+@@ -57,16 +59,20 @@ export function SessionsExplorerWidget() {
+ 
+     const [ipSearch, setIpSearch] = useState('')
+     const [debouncedSearch] = useDebouncedValue(ipSearch, 200)
++    const [onlyOverLimit, setOnlyOverLimit] = useState(false)
+ 
+     const filteredUsers = useMemo(() => {
++        let list = aggregatedUsers
++        if (onlyOverLimit) {
++            list = list.filter((u) => u.isOverDeviceLimit)
++        }
+         const q = debouncedSearch.trim()
+-        if (!q) return aggregatedUsers
+-        return aggregatedUsers.filter((u) =>
+-            u.nodes.some((n) => n.ips.some((ip) => ip.ip.includes(q)))
+-        )
+-    }, [aggregatedUsers, debouncedSearch])
++        if (!q) return list
++        return list.filter((u) => u.nodes.some((n) => n.ips.some((ip) => ip.ip.includes(q))))
++    }, [aggregatedUsers, debouncedSearch, onlyOverLimit])
+ 
+     const isSearchActive = debouncedSearch.trim().length > 0
++    const isFilterActive = isSearchActive || onlyOverLimit
+ 
+     const ipThresholds = useMemo(() => {
+         if (aggregatedUsers.length === 0) return { high: 0, mid: 0 }
+@@ -98,11 +104,13 @@ export function SessionsExplorerWidget() {
+ 
+     const handleStart = () => {
+         setIpSearch('')
++        setOnlyOverLimit(false)
+         start()
+     }
+ 
+     const handleReset = () => {
+         setIpSearch('')
++        setOnlyOverLimit(false)
+         reset()
+     }
+ 
+@@ -135,7 +143,7 @@ export function SessionsExplorerWidget() {
+     const renderCompletedState = () => (
+         <Stack gap="md">
+             {stats && (
+-                <SimpleGrid cols={{ xs: 2, sm: 2, md: 4 }} spacing="xs">
++                <SimpleGrid cols={{ xs: 2, sm: 2, md: 5 }} spacing="xs">
+                     <MetricCardShared
+                         iconColor="blue"
+                         IconComponent={TbNetwork}
+@@ -164,11 +172,18 @@ export function SessionsExplorerWidget() {
+                         title={t('sessions-explorer.widget.total-users')}
+                         value={stats.totalUsers}
+                     />
++                    <MetricCardShared
++                        iconColor="red"
++                        IconComponent={TbDevices}
++                        iconVariant="soft"
++                        title={t('sessions-explorer.widget.over-device-limit')}
++                        value={stats.overDeviceLimitCount}
++                    />
+                 </SimpleGrid>
+             )}
+ 
+             {aggregatedUsers.length > 0 && (
+-                <Group gap="xs">
++                <Group gap="xs" wrap="wrap">
+                     <TextInput
+                         leftSection={<TbSearch size={16} />}
+                         onChange={(e) => setIpSearch(e.currentTarget.value)}
+@@ -185,11 +200,17 @@ export function SessionsExplorerWidget() {
+                                 </ActionIcon>
+                             ) : null
+                         }
+-                        style={{ flex: 1 }}
++                        style={{ flex: 1, minWidth: 200 }}
+                         value={ipSearch}
+                     />
+-                    {isSearchActive && (
+-                        <Badge color="teal" size="xl" variant="soft">
++                    <Switch
++                        checked={onlyOverLimit}
++                        label={t('sessions-explorer.widget.only-over-device-limit')}
++                        onChange={(e) => setOnlyOverLimit(e.currentTarget.checked)}
++                        size="md"
++                    />
++                    {isFilterActive && (
++                        <Badge color={onlyOverLimit ? 'red' : 'teal'} size="xl" variant="soft">
+                             {filteredUsers.length}
+                         </Badge>
+                     )}
+@@ -198,16 +219,18 @@ export function SessionsExplorerWidget() {
+ 
+             {aggregatedUsers.length === 0 && <EmptyPageLayout icon={<TbRadar size="3rem" />} />}
+ 
+-            {isSearchActive && filteredUsers.length === 0 && (
++            {isFilterActive && filteredUsers.length === 0 && (
+                 <SectionCard.Root gap="sm">
+                     <SectionCard.Section>
+                         <Center h="160">
+                             <Stack align="center" gap="xs">
+                                 <PiEmptyDuotone color="var(--mantine-color-gray-5)" size="2rem" />
+                                 <Text c="dimmed" size="sm">
+-                                    {t('sessions-explorer.widget.no-results-for-ip', {
+-                                        ip: debouncedSearch.trim()
+-                                    })}
++                                    {isSearchActive
++                                        ? t('sessions-explorer.widget.no-results-for-ip', {
++                                              ip: debouncedSearch.trim()
++                                          })
++                                        : t('sessions-explorer.widget.no-over-limit-users')}
+                                 </Text>
+                             </Stack>
+                         </Center>
+diff --git a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/use-sessions-explorer.ts b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/use-sessions-explorer.ts
+index 8fdf4ec4..1a898863 100644
+--- a/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/use-sessions-explorer.ts
++++ b/src/widgets/dashboard/sessions-explorer/sessions-explorer-widget/use-sessions-explorer.ts
+@@ -1,6 +1,7 @@
+ import { ConnectionsByNodeResultCommand, GetNodesCommand } from '@remnawave/backend-contract'
+ import { useEffect, useRef, useState } from 'react'
+ 
++import { instance } from '@shared/api/axios'
+ import { useConnectionsByNodeResultMutation, useConnectionsByNode } from '@shared/api/hooks'
+ 
+ type NodeType = GetNodesCommand.Response['response'][number]
+@@ -17,7 +18,21 @@ export interface AggregatedUserNode {
+     nodeUuid: string
+ }
+ 
++export interface ActiveIpEntry {
++    ip: string
++    subnet: string
++    lastSeen: Date | string
++    nodeName: string
++}
++
+ export interface AggregatedUser {
++    activeIps: ActiveIpEntry[]
++    /** Distinct active /24 (v4) or /64 (v6) groups — used vs hwidDeviceLimit */
++    activeSubnets: number
++    /** Unique online IPs (lastSeen ≤ ACTIVE_LAST_SEEN_SECONDS) — used vs hwidDeviceLimit */
++    activeUniqueIps: number
++    hwidDeviceLimit: number | null
++    isOverDeviceLimit: boolean
+     nodes: AggregatedUserNode[]
+     totalIps: number
+     uniqueIps: number
+@@ -27,6 +42,7 @@ export interface AggregatedUser {
+ export interface ExplorerStats {
+     nodesFailed: number
+     nodesScanned: number
++    overDeviceLimitCount: number
+     totalIps: number
+     totalUsers: number
+     uniqueIps: number
+@@ -49,6 +65,9 @@ export type ExplorerPhase = 'completed' | 'failed' | 'idle' | 'running'
+ 
+ const MAX_CONCURRENT = 10
+ const POLL_INTERVAL = 1000
++/** Nodes push lastSeen in ~60s batches; 90s = one cycle + jitter → "connected right now" */
++export const ACTIVE_LAST_SEEN_SECONDS = 90
++const USERS_PAGE_SIZE = 500
+ 
+ function delay(ms: number, signal: AbortSignal): Promise<void> {
+     return new Promise((resolve, reject) => {
+@@ -93,6 +112,30 @@ function isAbortError(err: unknown): boolean {
+     return false
+ }
+ 
++export function ipSubnetKey(ip: string): string {
++    if (ip.includes(':')) {
++        const [head, tail = ''] = ip.split('::')
++        const h = head ? head.split(':') : []
++        const t = tail ? tail.split(':') : []
++        const full = ip.includes('::')
++            ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t]
++            : h
++        return full.slice(0, 4).map((x) => (parseInt(x || '0', 16) || 0).toString(16)).join(':') + '::/64'
++    }
++    const o = ip.split('.')
++    return o.length === 4 ? `${o[0]}.${o[1]}.${o[2]}.0/24` : ip
++}
++
++function isIpActive(lastSeen: Date | string, nowMs: number): boolean {
++    return (nowMs - new Date(lastSeen).getTime()) / 1000 <= ACTIVE_LAST_SEEN_SECONDS
++}
++
++/** null/0 = no per-user limit → never flag */
++function isOverLimit(activeUniqueIps: number, hwidDeviceLimit: number | null): boolean {
++    if (hwidDeviceLimit == null || hwidDeviceLimit <= 0) return false
++    return activeUniqueIps > hwidDeviceLimit
++}
++
+ interface NodeResult {
+     countryCode: string
+     nodeName: string
+@@ -104,12 +147,23 @@ function aggregateResults(results: NodeResult[]) {
+     const userMap = new Map<number, AggregatedUser>()
+     const globalIpSet = new Set<string>()
+     let totalIpCount = 0
++    const nowMs = Date.now()
+ 
+     for (const nr of results) {
+         for (const u of nr.users) {
+             let agg = userMap.get(u.userId)
+             if (!agg) {
+-                agg = { userId: u.userId, totalIps: 0, uniqueIps: 0, nodes: [] }
++                agg = {
++                    userId: u.userId,
++                    totalIps: 0,
++                    uniqueIps: 0,
++                    activeUniqueIps: 0,
++                    activeIps: [],
++                    activeSubnets: 0,
++                    hwidDeviceLimit: null,
++                    isOverDeviceLimit: false,
++                    nodes: []
++                }
+                 userMap.set(u.userId, agg)
+             }
+             agg.nodes.push({
+@@ -127,13 +181,32 @@ function aggregateResults(results: NodeResult[]) {
+     }
+ 
+     for (const agg of userMap.values()) {
+-        const s = new Set<string>()
++        const allIps = new Set<string>()
++        const activeIps = new Map<string, ActiveIpEntry>()
+         for (const n of agg.nodes) {
+             for (const ip of n.ips) {
+-                s.add(ip.ip)
++                allIps.add(ip.ip)
++                if (isIpActive(ip.lastSeen, nowMs)) {
++                    const prev = activeIps.get(ip.ip)
++                    if (!prev || new Date(ip.lastSeen) > new Date(prev.lastSeen)) {
++                        activeIps.set(ip.ip, {
++                            ip: ip.ip,
++                            lastSeen: ip.lastSeen,
++                            nodeName: n.nodeName,
++                            subnet: ipSubnetKey(ip.ip)
++                        })
++                    }
++                }
+             }
+         }
+-        agg.uniqueIps = s.size
++        agg.uniqueIps = allIps.size
++        agg.activeUniqueIps = activeIps.size
++        agg.activeIps = [...activeIps.values()].sort(
++            (a, b) =>
++                a.subnet.localeCompare(b.subnet) ||
++                new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
++        )
++        agg.activeSubnets = new Set(agg.activeIps.map((a) => a.subnet)).size
+     }
+ 
+     const sorted = [...userMap.values()].sort((a, b) => b.uniqueIps - a.uniqueIps)
+@@ -141,6 +214,48 @@ function aggregateResults(results: NodeResult[]) {
+     return { sorted, totalIpCount, uniqueIpCount: globalIpSet.size }
+ }
+ 
++async function fetchHwidDeviceLimitMap(signal: AbortSignal): Promise<Map<number, number | null>> {
++    const map = new Map<number, number | null>()
++    let start = 0
++    let total = Number.POSITIVE_INFINITY
++
++    while (start < total) {
++        if (signal.aborted) break
++
++        const { data } = await instance.get<{
++            response: { total: number; users: Array<{ id: number; hwidDeviceLimit: number | null }> }
++        }>('/api/users', {
++            params: { size: USERS_PAGE_SIZE, start },
++            signal
++        })
++
++        const resp = data.response
++        total = resp.total
++        for (const u of resp.users) {
++            map.set(u.id, u.hwidDeviceLimit ?? null)
++        }
++
++        if (resp.users.length === 0) break
++        start += resp.users.length
++    }
++
++    return map
++}
++
++function applyDeviceLimits(
++    users: AggregatedUser[],
++    limitMap: Map<number, number | null>
++): AggregatedUser[] {
++    return users.map((u) => {
++        const hwidDeviceLimit = limitMap.has(u.userId) ? (limitMap.get(u.userId) ?? null) : null
++        return {
++            ...u,
++            hwidDeviceLimit,
++            isOverDeviceLimit: isOverLimit(u.activeSubnets, hwidDeviceLimit)
++        }
++    })
++}
++
+ export function useSessionsExplorer(nodes: NodeType[] | undefined) {
+     const [phase, setPhase] = useState<ExplorerPhase>('idle')
+     const [progress, setProgress] = useState<ExplorerProgress>({
+@@ -199,7 +314,7 @@ export function useSessionsExplorer(nodes: NodeType[] | undefined) {
+             })
+         }
+ 
+-        const pollUntilDone = async (jobId: string): Promise<null | PollResult> => {
++        const pollUntilDone = async (jobId: string): Promise<PollResult | null> => {
+             await delay(POLL_INTERVAL, signal)
+             const resp = await connectionsByNodeResult({ route: { jobId }, query: { signal } })
+ 
+@@ -254,13 +369,30 @@ export function useSessionsExplorer(nodes: NodeType[] | undefined) {
+ 
+             const { sorted, totalIpCount, uniqueIpCount } = aggregateResults(results)
+ 
+-            setAggregatedUsers(sorted)
++            let enriched = sorted
++            try {
++                const limitMap = await fetchHwidDeviceLimitMap(signal)
++                if (!signal.aborted) {
++                    enriched = applyDeviceLimits(sorted, limitMap)
++                }
++            } catch (err: unknown) {
++                if (isAbortError(err)) return
++                // Keep scan results even if user-limit join fails
++                enriched = sorted
++            }
++
++            if (signal.aborted) return
++
++            const overDeviceLimitCount = enriched.filter((u) => u.isOverDeviceLimit).length
++
++            setAggregatedUsers(enriched)
+             setStats({
+                 totalIps: totalIpCount,
+                 uniqueIps: uniqueIpCount,
+-                totalUsers: sorted.length,
++                totalUsers: enriched.length,
+                 nodesScanned: completed,
+-                nodesFailed: failed
++                nodesFailed: failed,
++                overDeviceLimitCount
+             })
+             setPhase(failed === total ? 'failed' : 'completed')
+         } catch (err: unknown) {

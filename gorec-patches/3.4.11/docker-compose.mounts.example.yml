@@ -1,0 +1,15 @@
+# Пример: только кастомные read-only mount'ы GorecVPN для сервиса remnawave.
+# Это фрагмент, а не полный docker-compose.yml. Остальные строки штатного compose не меняются.
+# Пути указаны относительно каталога с docker-compose.yml (на сервере это /opt/remnawave).
+
+services:
+    remnawave:
+        image: remnawave/backend:3.4.11
+        volumes:
+            - valkey-socket:/var/run/valkey
+            # GorecVPN: Sessions Explorer с фильтром «Выше лимита устройств»
+            - ./frontend-custom-3.4.11:/opt/app/frontend:ro
+            # GorecVPN: плоский VLESS settings в подписках XRAY_JSON
+            - ./backend-custom-3.4.11/app.js:/opt/app/dist/app.js:ro
+            - ./backend-custom-3.4.11/processors.js:/opt/app/dist/processors.js:ro
+            - ./backend-custom-3.4.11/scheduler.js:/opt/app/dist/scheduler.js:ro

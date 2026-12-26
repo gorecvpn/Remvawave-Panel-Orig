@@ -1,0 +1,20 @@
+# Unified diff of the bundled backend files, split at ";" so each statement is one line.
+# Only the VLESS branch of buildProtocolSettings differs in each bundle.
+
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -12939 +12939 @@
+-switch(e.protocol){case"vless":return{vnext:[{address:(t=e).address,port:t.port,users:[{id:t.protocolOptions.id,encryption:t.protocolOptions.encryption||"none",flow:t.protocolOptions.flow}]}]}
++switch(e.protocol){case"vless":return{address:(t=e).address,port:t.port,id:t.protocolOptions.id,encryption:t.protocolOptions.encryption||"none",flow:t.protocolOptions.flow}
+
+--- a/dist/processors.js
++++ b/dist/processors.js
+@@ -16139 +16139 @@
+-switch(e.protocol){case"vless":return{vnext:[{address:(t=e).address,port:t.port,users:[{id:t.protocolOptions.id,encryption:t.protocolOptions.encryption||"none",flow:t.protocolOptions.flow}]}]}
++switch(e.protocol){case"vless":return{address:(t=e).address,port:t.port,id:t.protocolOptions.id,encryption:t.protocolOptions.encryption||"none",flow:t.protocolOptions.flow}
+
+--- a/dist/scheduler.js
++++ b/dist/scheduler.js
+@@ -16293 +16293 @@
+-switch(e.protocol){case"vless":return{vnext:[{address:(t=e).address,port:t.port,users:[{id:t.protocolOptions.id,encryption:t.protocolOptions.encryption||"none",flow:t.protocolOptions.flow}]}]}
++switch(e.protocol){case"vless":return{address:(t=e).address,port:t.port,id:t.protocolOptions.id,encryption:t.protocolOptions.encryption||"none",flow:t.protocolOptions.flow}
